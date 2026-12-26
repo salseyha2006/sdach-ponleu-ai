@@ -2,8 +2,8 @@
 <html lang="km">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ហាងស្តេចពន្លឺ — AI Agent & ផ្ទាំងបង្រៀន</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ហាងស្តេចពន្លឺ — AI Agent &amp; ផ្ទាំងបង្រៀន</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -17,79 +17,101 @@
       --user-bg: #2563eb;
       --bot-bg: #1e293b;
       --ok: #22c55e;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
-    * { box-sizing: border-box; }
-    body {
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
       margin: 0;
+      padding: 0;
       font-family: system-ui, -apple-system, "Noto Sans Khmer", sans-serif;
       background: var(--bg);
       color: var(--text);
-      min-height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+    }
+    body {
       display: flex;
       flex-direction: column;
     }
     header {
       background: var(--panel);
       border-bottom: 1px solid var(--border);
-      padding: 14px 20px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 700;
-      font-size: 1.08rem;
-    }
-    .brand span.dot {
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      background: var(--accent);
-      box-shadow: 0 0 12px var(--accent-2);
-    }
-    .controls {
+      padding: 10px 14px;
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
       align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 1rem;
+    }
+    .brand span.dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent-2);
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
     }
     button, select, input, textarea {
       font-family: inherit;
-      border-radius: 8px;
+      border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--card);
       color: var(--text);
-      padding: 8px 12px;
-      font-size: 0.9rem;
+      padding: 9px 11px;
+      font-size: 16px;
     }
-    button {
-      cursor: pointer;
-      font-weight: 600;
+    header select, header button {
+      font-size: 0.85rem;
+      padding: 7px 10px;
     }
+    button { cursor: pointer; font-weight: 600; min-height: 40px; }
     button:hover { border-color: var(--accent); }
-    button.primary {
-      background: var(--accent);
-      color: #0f172a;
+    button.primary { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+    button.ghost { background: transparent; }
+
+    /* Mobile View Switcher */
+    .mobile-nav {
+      display: none;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 6px 12px;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .mobile-nav button {
+      flex: 1;
+      background: var(--bg);
+      color: var(--muted);
+    }
+    .mobile-nav button.active {
+      background: var(--card);
+      color: var(--accent-2);
       border-color: var(--accent);
     }
-    button.ghost { background: transparent; }
+
     .layout {
       flex: 1;
+      min-height: 0;
       display: grid;
       grid-template-columns: 1.15fr 0.85fr;
-      max-width: 1240px;
+      max-width: 1280px;
       width: 100%;
       margin: 0 auto;
-      gap: 16px;
-      padding: 16px;
-    }
-    @media (max-width: 960px) {
-      .layout { grid-template-columns: 1fr; }
+      gap: 14px;
+      padding: 14px;
     }
     .panel {
       background: var(--panel);
@@ -97,52 +119,72 @@
       border-radius: 14px;
       display: flex;
       flex-direction: column;
-      height: 78vh;
+      min-height: 0;
       overflow: hidden;
     }
     .messages {
       flex: 1;
+      min-height: 0;
       overflow-y: auto;
-      padding: 16px;
+      padding: 14px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
+      -webkit-overflow-scrolling: touch;
     }
     .msg {
-      max-width: 84%;
-      padding: 12px 14px;
+      max-width: 88%;
+      padding: 11px 13px;
       border-radius: 12px;
       line-height: 1.55;
       white-space: pre-wrap;
       font-size: 0.94rem;
+      overflow-wrap: anywhere;
     }
     .msg.user { align-self: flex-end; background: var(--user-bg); }
     .msg.bot { align-self: flex-start; background: var(--bot-bg); border: 1px solid var(--border); }
+
     .quick-prompts {
       display: flex;
-      flex-wrap: wrap;
       gap: 6px;
-      padding: 0 16px 10px;
+      padding: 8px 12px;
+      overflow-x: auto;
+      white-space: nowrap;
+      border-top: 1px solid rgba(51, 65, 85, 0.5);
+      flex-shrink: 0;
     }
-    .quick-prompts button { font-size: 0.8rem; padding: 6px 10px; background: #0f172a; }
+    .quick-prompts button {
+      font-size: 0.82rem;
+      padding: 6px 11px;
+      min-height: 34px;
+      background: #0f172a;
+      flex-shrink: 0;
+    }
     .composer {
       display: flex;
       gap: 8px;
-      padding: 12px;
+      padding: 10px 12px calc(10px + var(--safe-bottom));
       border-top: 1px solid var(--border);
+      background: var(--panel);
+      flex-shrink: 0;
     }
-    .composer input { flex: 1; }
+    .composer input { flex: 1; min-width: 0; }
+
     .tabs {
       display: flex;
       border-bottom: 1px solid var(--border);
-      padding: 8px 12px 0;
+      padding: 8px 10px 0;
       gap: 6px;
+      overflow-x: auto;
+      flex-shrink: 0;
     }
     .tabs button {
       border-bottom: none;
       border-radius: 8px 8px 0 0;
       background: #0f172a;
       color: var(--muted);
+      white-space: nowrap;
+      font-size: 0.85rem;
     }
     .tabs button.active {
       background: var(--card);
@@ -151,11 +193,14 @@
     }
     .tab-body {
       flex: 1;
+      min-height: 0;
       overflow-y: auto;
-      padding: 14px;
+      padding: 12px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
+      padding-bottom: calc(16px + var(--safe-bottom));
+      -webkit-overflow-scrolling: touch;
     }
     .card {
       background: var(--card);
@@ -168,25 +213,44 @@
     }
     .card h4 { margin: 0; font-size: 0.95rem; color: var(--accent-2); }
     .row { display: flex; gap: 8px; flex-wrap: wrap; }
-    .row > * { flex: 1; min-width: 120px; }
+    .row > * { flex: 1; min-width: 130px; }
     .list-item {
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: flex-start;
       gap: 8px;
-      padding: 8px 10px;
+      padding: 9px 10px;
       border-radius: 8px;
       background: #0f172a;
-      font-size: 0.85rem;
+      font-size: 0.86rem;
+      overflow-wrap: anywhere;
     }
-    .list-item button { padding: 4px 8px; font-size: 0.78rem; }
+    .list-item button { padding: 5px 9px; min-height: 32px; font-size: 0.78rem; flex-shrink: 0; }
     .hint { font-size: 0.8rem; color: var(--muted); line-height: 1.45; margin: 0; }
     .status { font-size: 0.82rem; color: var(--ok); min-height: 18px; }
     textarea.json-box {
       width: 100%;
-      min-height: 220px;
+      min-height: 240px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.78rem;
+      font-size: 0.8rem;
+    }
+
+    @media (max-width: 960px) {
+      .mobile-nav { display: flex; }
+      .layout {
+        grid-template-columns: 1fr;
+        padding: 8px;
+        gap: 0;
+      }
+      .panel {
+        display: none;
+        border-radius: 12px;
+      }
+      .panel.active-view {
+        display: flex;
+        height: 100%;
+      }
+      .controls #modelSelect { display: none; }
     }
   </style>
 </head>
@@ -209,27 +273,33 @@
     </div>
   </header>
 
+  <nav class="mobile-nav" aria-label="ប្តូរទំព័រ">
+    <button type="button" class="active" data-view="chat">ឆាត</button>
+    <button type="button" data-view="teach">បង្រៀន &amp; JSON</button>
+  </nav>
+
   <main class="layout">
     <!-- ផ្ទាំងឆាតតេស្ត -->
-    <section class="panel">
+    <section class="panel active-view" id="panel-chat">
       <div class="messages" id="messages"></div>
       <div class="quick-prompts">
-        <button type="button" data-q="ខ្សែភ្លើងលម្អសួនច្បារតម្លៃប៉ុន្មាន?">តម្លៃខ្សែភ្លើងលម្អ</button>
-        <button type="button" data-q="ធានាប៉ុន្មានខែ?">ការធានា (FAQ)</button>
+        <button type="button" data-q="សួស្តី">សួស្តី</button>
+        <button type="button" data-q="តើពិល S-90 ប្រើថ្មប៉ុន្មានគ្រាប់?">ពិល S-90</button>
+        <button type="button" data-q="ធានាប៉ុន្មានខែ?">ការធានា</button>
         <button type="button" data-q="បង់ប្រាក់តាមណាបាន?">ការបង់ប្រាក់</button>
         <button type="button" data-q="មានដឹកជញ្ជូនទៅខេត្តទេ?">ការដឹកជញ្ជូន</button>
       </div>
       <form class="composer" id="chatForm">
-        <input id="promptInput" type="text" placeholder="សួរអំពីទំនិញ តម្លៃ ឬ FAQ របស់ហាងស្តេចពន្លឺ..." autocomplete="off" required />
+        <input id="promptInput" type="text" placeholder="សួរអំពីទំនិញ ម៉ូដែល តម្លៃ ឬ FAQ..." autocomplete="off" required />
         <button class="primary" type="submit">ផ្ញើ</button>
       </form>
     </section>
 
     <!-- ផ្ទាំងបង្រៀន និងការកំណត់ -->
-    <aside class="panel">
+    <aside class="panel" id="panel-teach">
       <div class="tabs">
-        <button type="button" class="active" data-tab="teach">បង្រៀន (FAQ & ទំនិញ)</button>
-        <button type="button" data-tab="json">JSON & Backup</button>
+        <button type="button" class="active" data-tab="teach">បង្រៀន (FAQ &amp; ទំនិញ)</button>
+        <button type="button" data-tab="json">JSON &amp; Backup</button>
         <button type="button" data-tab="api">API Key</button>
       </div>
 
@@ -240,7 +310,7 @@
         <div class="card">
           <h4>បន្ថែមទំនិញថ្មី</h4>
           <div class="row">
-            <input id="pName" type="text" placeholder="ឈ្មោះទំនិញ (ឧ. អំពូលព្យួរ 12m)" />
+            <input id="pName" type="text" placeholder="ឈ្មោះទំនិញ (ឧ. ពិល S-90)" />
             <input id="pPrice" type="number" step="0.1" placeholder="តម្លៃ ($)" />
           </div>
           <div class="row">
@@ -248,7 +318,7 @@
               <option value="មានស្តុក">មានស្តុក</option>
               <option value="អស់ស្តុកបណ្តោះអាសន្ន">អស់ស្តុកបណ្តោះអាសន្ន</option>
             </select>
-            <input id="pNote" type="text" placeholder="កំណត់សម្គាល់ (ឧ. IP65)" />
+            <input id="pNote" type="text" placeholder="កំណត់សម្គាល់ (ឧ. ថ្ម 3 គ្រាប់)" />
           </div>
           <button class="primary" id="addProductBtn" type="button">រក្សាទុកទំនិញ</button>
           <div id="productList"></div>
@@ -256,7 +326,7 @@
 
         <div class="card">
           <h4>បង្រៀន FAQ (សំណួរ–ចម្លើយ)</h4>
-          <input id="faqQ" type="text" placeholder="សំណួររបស់អតិថិជន (ឧ. មានចុះតម្លៃពេលយកច្រើនទេ?)" />
+          <input id="faqQ" type="text" placeholder="សំណួរ (ឧ. សួស្តី, Hi, ធានា)" />
           <textarea id="faqA" rows="2" placeholder="ចម្លើយផ្លូវការរបស់ហាងស្តេចពន្លឺ..."></textarea>
           <button class="primary" id="addFaqBtn" type="button">រក្សាទុក FAQ</button>
           <div id="faqList"></div>
@@ -287,7 +357,7 @@
   </main>
 
   <script>
-    const STORAGE_KEY = "sdach_ponleu_agent_v2";
+    const STORAGE_KEY = "sdach_ponleu_agent_v3";
     const DEFAULT_DATA = {
       shop: "ហាងស្តេចពន្លឺ",
       delivery: "ដឹកជញ្ជូន ២៥ ខេត្ត-ក្រុង (១.៥$ - ៣$)",
@@ -297,12 +367,25 @@
         "បើគ្មានព័ត៌មាន សូមប្រាប់ថាគ្មានក្នុងបញ្ជី និងឱ្យរង់ចាំ Admin។"
       ],
       products: [
-        { id: "L01", name: "ខ្សែភ្លើងលម្អសួនច្បារ 10m", price_usd: 12, stock: "មានស្តុក", note: "IP65 ធន់ទឹក" },
-        { id: "L02", name: "អំពូល LED សូឡា 200W", price_usd: 25, stock: "មានស្តុក", note: "មាន Remote" },
-        { id: "L03", name: "ភ្លើង LED Strip 5m (RGB)", price_usd: 8.5, stock: "អស់ស្តុកបណ្តោះអាសន្ន", note: "ត្រូវការ Adapter 12V" }
+        {
+          id: "B-01",
+          name: "ពិល B-01",
+          price_usd: 12,
+          stock: "មានស្តុក",
+          specs: { light_color: "Warm White", max_distance: "800 M", wattage: "7000 W", battery_type: "INR-18650", battery_count: "2", battery_capacity: "5200 mAh", battery_life: "8h", width: "65 mm", warranty: "2 Month" }
+        },
+        {
+          id: "S-90",
+          name: "ពិល S-90",
+          price_usd: null,
+          stock: "មានស្តុក",
+          specs: { light_color: "Warm White", max_distance: "1000 M", wattage: "14000 W", battery_count: "3", battery_capacity: "9000 mAh", battery_life: "10h - 20h", width: "100 mm", warranty: "2 Month" }
+        }
       ],
       faqs: [
-        { q: "ធានាប៉ុន្មានខែ?", a: "ធានាជូន ៣ ខែលើអំពូល LED សូឡា (មិនរាប់បញ្ចូលការបែកបាក់ដោយប្រើខុស)។" },
+        { q: "សួស្តី", a: "សួស្តី! ស្វាគមន៍មកកាន់ ហាងស្តេចពន្លឺ។ តើបងចង់សួរអំពីពិល ម៉ូដែលណា ឬការដឹកជញ្ជូនដែរ?" },
+        { q: "hi", a: "សួស្តីបង! ហាងស្តេចពន្លឺ រីករាយនឹងជួយ។ តើបងត្រូវការព័ត៌មានទំនិញអ្វីដែរ?" },
+        { q: "ធានាប៉ុន្មានខែ?", a: "ធានាតាមម៉ូដែល (ជាទូទៅ 2 Month លើពិលដែលមានក្នុងបញ្ជី)។" },
         { q: "បង់ប្រាក់តាមណាបាន?", a: "ទទួលការទូទាត់តាម ABA / KHQR និង COD សម្រាប់ការដឹកជញ្ជូន។" }
       ]
     };
@@ -344,14 +427,18 @@
       const pList = document.getElementById("productList");
       const fList = document.getElementById("faqList");
 
-      pList.innerHTML = state.products.map((p, i) => `
-        <div class="list-item">
-          <span><b>${p.name}</b> — $${p.price_usd} (${p.stock})${p.note ? " · " + p.note : ""}</span>
-          <button type="button" onclick="removeProduct(${i})">លុប</button>
-        </div>
-      `).join("") || `<p class="hint">មិនទាន់មានទំនិញ។</p>`;
+      pList.innerHTML = (state.products || []).map((p, i) => {
+        const priceText = p.price_usd == null ? "មិនទាន់កំណត់តម្លៃ" : `$${p.price_usd}`;
+        const noteText = p.note || (p.specs?.battery_count ? `ថ្ម ${p.specs.battery_count} គ្រាប់` : "");
+        return `
+          <div class="list-item">
+            <span><b>${p.name}</b> — ${priceText} (${p.stock})${noteText ? " · " + noteText : ""}</span>
+            <button type="button" onclick="removeProduct(${i})">លុប</button>
+          </div>
+        `;
+      }).join("") || `<p class="hint">មិនទាន់មានទំនិញ។</p>`;
 
-      fList.innerHTML = state.faqs.map((f, i) => `
+      fList.innerHTML = (state.faqs || []).map((f, i) => `
         <div class="list-item">
           <span><b>Q:</b> ${f.q}<br><span class="hint">A: ${f.a}</span></span>
           <button type="button" onclick="removeFaq(${i})">លុប</button>
@@ -362,55 +449,64 @@
     window.removeProduct = (i) => { state.products.splice(i, 1); saveState("បានលុបទំនិញ។"); };
     window.removeFaq = (i) => { state.faqs.splice(i, 1); saveState("បានលុប FAQ។"); };
 
+    function escapeRegExp(str) {
+      return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
     function buildSystemInstruction() {
       return [
         `អ្នកជាបុគ្គលិកឆ្លើយសារផ្លូវការរបស់ "${state.shop}"។`,
         `ការដឹកជញ្ជូន៖ ${state.delivery}`,
-        `ច្បាប់ដាច់ខាត：\n${state.rules.map((r, i) => `${i + 1}. ${r}`).join("\n")}`,
-        `PRODUCTS:\n${JSON.stringify(state.products, null, 2)}`,
-        `FAQS:\n${JSON.stringify(state.faqs, null, 2)}`
+        `ច្បាប់ដាច់ខាត：\n${(state.rules || []).map((r, i) => `${i + 1}. ${r}`).join("\n")}`,
+        `PRODUCTS:\n${JSON.stringify(state.products || [], null, 2)}`,
+        `FAQS:\n${JSON.stringify(state.faqs || [], null, 2)}`
       ].join("\n\n");
     }
 
-function demoReply(q) {
-  const lower = q.toLowerCase().trim();
+    function demoReply(q) {
+      const lower = q.toLowerCase().trim();
 
-  if (lower.includes("ដឹក") || lower.includes("ខេត្ត")) {
-    return `${state.shop}: ${state.delivery}`;
-  }
+      if (lower.includes("ដឹក") || lower.includes("ខេត្ត")) {
+        return `${state.shop}: ${state.delivery}`;
+      }
 
-  const faqMatch = state.faqs.find(f =>
-    lower.includes(f.q.toLowerCase().trim()) ||
-    f.q.toLowerCase().includes(lower)
-  );
-  if (faqMatch) return faqMatch.a;
+      const faqMatch = (state.faqs || []).find(f => {
+        const fq = String(f.q || "").toLowerCase().trim();
+        return fq && (lower === fq || lower.includes(fq) || (fq.length >= 4 && fq.includes(lower)));
+      });
+      if (faqMatch) return faqMatch.a;
 
-  // ១. ស្វែងរកតាម id / ម៉ូដែលជាក់លាក់ (ដូចជា s-90, b-01, wh-2330)
-  const exactMatches = state.products.filter(p => {
-    const id = String(p.id || "").toLowerCase().trim();
-    return id && new RegExp(`(^|[^a-z0-9])${escapeRegExp(id)}([^a-z0-9]|$)`, "i").test(lower);
-  });
+      const exactMatches = (state.products || []).filter(p => {
+        const id = String(p.id || "").toLowerCase().trim();
+        return id && new RegExp(`(^|[^a-z0-9])${escapeRegExp(id)}([^a-z0-9]|$)`, "i").test(lower);
+      });
 
-  const matches = exactMatches.length
-    ? exactMatches
-    : state.products.filter(p => lower.includes(String(p.name || "").toLowerCase()));
+      const matches = exactMatches.length
+        ? exactMatches
+        : (state.products || []).filter(p => {
+            const name = String(p.name || "").toLowerCase().trim();
+            return name && lower.includes(name);
+          });
 
-  if (matches.length) {
-    return matches.map(p => {
-      const priceText = p.price_usd == null ? "មិនទាន់កំណត់តម្លៃ" : `$${p.price_usd}`;
-      const battery = p.specs?.battery_count ? ` | ថ្ម: ${p.specs.battery_count} គ្រាប់` : "";
-      const cap = p.specs?.battery_capacity ? ` (${p.specs.battery_capacity})` : "";
-      const type = p.specs?.battery_type ? ` ${p.specs.battery_type}` : "";
-      return `• ${p.name}: ${priceText} (${p.stock})${battery}${type}${cap}`;
-    }).join("\n");
-  }
+      if (matches.length) {
+        return matches.map(p => {
+          const priceText = p.price_usd == null ? "មិនទាន់កំណត់តម្លៃ" : `$${p.price_usd}`;
+          const specs = p.specs || {};
+          const parts = [
+            p.stock,
+            specs.battery_count ? `ថ្ម ${specs.battery_count} គ្រាប់` : "",
+            specs.battery_type || "",
+            specs.battery_capacity || "",
+            specs.battery_life ? `ប្រើបាន ${specs.battery_life}` : "",
+            specs.max_distance ? `ចម្ងាយ ${specs.max_distance}` : "",
+            p.note || ""
+          ].filter(Boolean);
+          return `• ${p.name}: ${priceText} (${parts.join(" | ")})`;
+        }).join("\n");
+      }
 
-  return `សុំទោស ខ្ញុំមិនទាន់មានព័ត៌មាននេះក្នុងបញ្ជីរបស់ ${state.shop} ទេ។ សូមរង់ចាំ Admin ជួយបញ្ជាក់បន្ថែម។`;
-}
-
-function escapeRegExp(str) {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
+      return `សុំទោស ខ្ញុំមិនទាន់មានព័ត៌មាននេះក្នុងបញ្ជីរបស់ ${state.shop} ទេ។ សូមរង់ចាំ Admin ជួយបញ្ជាក់បន្ថែម។`;
+    }
 
     async function liveReply(q) {
       const key = document.getElementById("apiKeyInput").value.trim();
@@ -434,6 +530,20 @@ function escapeRegExp(str) {
       return data?.candidates?.[0]?.content?.parts?.[0]?.text || "គ្មានចម្លើយត្រឡប់មកវិញទេ។";
     }
 
+    // Mobile view switcher
+    const panels = {
+      chat: document.getElementById("panel-chat"),
+      teach: document.getElementById("panel-teach")
+    };
+    document.querySelectorAll(".mobile-nav button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".mobile-nav button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        Object.values(panels).forEach(p => p.classList.remove("active-view"));
+        panels[btn.dataset.view]?.classList.add("active-view");
+      });
+    });
+
     // Tabs
     document.querySelectorAll(".tabs button").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -448,11 +558,14 @@ function escapeRegExp(str) {
     // Add Product
     document.getElementById("addProductBtn").addEventListener("click", () => {
       const name = document.getElementById("pName").value.trim();
-      const price_usd = parseFloat(document.getElementById("pPrice").value);
+      const rawPrice = document.getElementById("pPrice").value.trim();
+      const price_usd = rawPrice === "" ? null : parseFloat(rawPrice);
       const stock = document.getElementById("pStock").value;
       const note = document.getElementById("pNote").value.trim();
-      if (!name || Number.isNaN(price_usd)) return alert("សូមបំពេញឈ្មោះ និងតម្លៃទំនិញឱ្យបានត្រឹមត្រូវ។");
-      state.products.push({ id: "L" + Date.now().toString().slice(-4), name, price_usd, stock, note });
+      if (!name) return alert("សូមបំពេញឈ្មោះទំនិញ។");
+      if (price_usd !== null && Number.isNaN(price_usd)) return alert("តម្លៃមិនត្រឹមត្រូវ។");
+      const id = name.replace(/^ពិល\s*/i, "").trim() || ("L" + Date.now().toString().slice(-4));
+      state.products.push({ id, name, price_usd, stock, note });
       document.getElementById("pName").value = "";
       document.getElementById("pPrice").value = "";
       document.getElementById("pNote").value = "";
@@ -534,7 +647,7 @@ function escapeRegExp(str) {
 
     catalogInput.value = JSON.stringify(state, null, 2);
     renderLists();
-    addMsg("សួស្តី! ស្វាគមន៍មកកាន់ ហាងស្តេចពន្លឺ។ អ្នកអាចតេស្តក្នុង Demo Mode ឬបង្រៀន FAQ/ទំនិញនៅផ្ទាំងខាងស្តាំបានភ្លាមៗ។", "bot");
+    addMsg("សួស្តី! ស្វាគមន៍មកកាន់ ហាងស្តេចពន្លឺ។ សាកសួរ «សួស្តី» ឬ «តើពិល S-90 ប្រើថ្មប៉ុន្មានគ្រាប់?» ឬចុច Import JSON ពិលទាំងអស់ចូលបាន។", "bot");
   </script>
 </body>
 </html>
