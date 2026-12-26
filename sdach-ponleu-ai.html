@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ហាងស្តេចពន្លឺ — AI Agent & ផ្ទាំងបង្រៀន</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --card: #1e293b;
+      --accent: #f59e0b;
+      --accent-2: #fbbf24;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --user-bg: #2563eb;
+      --bot-bg: #1e293b;
+      --ok: #22c55e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Noto Sans Khmer", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.08rem;
+    }
+    .brand span.dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent-2);
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    button, select, input, textarea {
+      font-family: inherit;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 8px 12px;
+      font-size: 0.9rem;
+    }
+    button {
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+    button.ghost { background: transparent; }
+    .layout {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      max-width: 1240px;
+      width: 100%;
+      margin: 0 auto;
+      gap: 16px;
+      padding: 16px;
+    }
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      height: 78vh;
+      overflow: hidden;
+    }
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .msg {
+      max-width: 84%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      font-size: 0.94rem;
+    }
+    .msg.user { align-self: flex-end; background: var(--user-bg); }
+    .msg.bot { align-self: flex-start; background: var(--bot-bg); border: 1px solid var(--border); }
+    .quick-prompts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 0 16px 10px;
+    }
+    .quick-prompts button { font-size: 0.8rem; padding: 6px 10px; background: #0f172a; }
+    .composer {
+      display: flex;
+      gap: 8px;
+      padding: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .composer input { flex: 1; }
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      padding: 8px 12px 0;
+      gap: 6px;
+    }
+    .tabs button {
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+      background: #0f172a;
+      color: var(--muted);
+    }
+    .tabs button.active {
+      background: var(--card);
+      color: var(--accent-2);
+      border-color: var(--border);
+    }
+    .tab-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card h4 { margin: 0; font-size: 0.95rem; color: var(--accent-2); }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .row > * { flex: 1; min-width: 120px; }
+    .list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #0f172a;
+      font-size: 0.85rem;
+    }
+    .list-item button { padding: 4px 8px; font-size: 0.78rem; }
+    .hint { font-size: 0.8rem; color: var(--muted); line-height: 1.45; margin: 0; }
+    .status { font-size: 0.82rem; color: var(--ok); min-height: 18px; }
+    textarea.json-box {
+      width: 100%;
+      min-height: 220px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="dot"></span>
+      <span>ហាងស្តេចពន្លឺ — AI Agent</span>
+    </div>
+    <div class="controls">
+      <select id="modeSelect">
+        <option value="demo">Demo Mode (មិនបាច់ API Key)</option>
+        <option value="live">Gemini API Mode</option>
+      </select>
+      <select id="modelSelect">
+        <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+        <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
+      </select>
+      <button id="clearBtn" type="button">សម្អាតឆាត</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- ផ្ទាំងឆាតតេស្ត -->
+    <section class="panel">
+      <div class="messages" id="messages"></div>
+      <div class="quick-prompts">
+        <button type="button" data-q="ខ្សែភ្លើងលម្អសួនច្បារតម្លៃប៉ុន្មាន?">តម្លៃខ្សែភ្លើងលម្អ</button>
+        <button type="button" data-q="ធានាប៉ុន្មានខែ?">ការធានា (FAQ)</button>
+        <button type="button" data-q="បង់ប្រាក់តាមណាបាន?">ការបង់ប្រាក់</button>
+        <button type="button" data-q="មានដឹកជញ្ជូនទៅខេត្តទេ?">ការដឹកជញ្ជូន</button>
+      </div>
+      <form class="composer" id="chatForm">
+        <input id="promptInput" type="text" placeholder="សួរអំពីទំនិញ តម្លៃ ឬ FAQ របស់ហាងស្តេចពន្លឺ..." autocomplete="off" required />
+        <button class="primary" type="submit">ផ្ញើ</button>
+      </form>
+    </section>
+
+    <!-- ផ្ទាំងបង្រៀន និងការកំណត់ -->
+    <aside class="panel">
+      <div class="tabs">
+        <button type="button" class="active" data-tab="teach">បង្រៀន (FAQ & ទំនិញ)</button>
+        <button type="button" data-tab="json">JSON & Backup</button>
+        <button type="button" data-tab="api">API Key</button>
+      </div>
+
+      <!-- Tab 1: បង្រៀន -->
+      <div class="tab-body" id="tab-teach">
+        <div class="status" id="statusText"></div>
+
+        <div class="card">
+          <h4>បន្ថែមទំនិញថ្មី</h4>
+          <div class="row">
+            <input id="pName" type="text" placeholder="ឈ្មោះទំនិញ (ឧ. អំពូលព្យួរ 12m)" />
+            <input id="pPrice" type="number" step="0.1" placeholder="តម្លៃ ($)" />
+          </div>
+          <div class="row">
+            <select id="pStock">
+              <option value="មានស្តុក">មានស្តុក</option>
+              <option value="អស់ស្តុកបណ្តោះអាសន្ន">អស់ស្តុកបណ្តោះអាសន្ន</option>
+            </select>
+            <input id="pNote" type="text" placeholder="កំណត់សម្គាល់ (ឧ. IP65)" />
+          </div>
+          <button class="primary" id="addProductBtn" type="button">រក្សាទុកទំនិញ</button>
+          <div id="productList"></div>
+        </div>
+
+        <div class="card">
+          <h4>បង្រៀន FAQ (សំណួរ–ចម្លើយ)</h4>
+          <input id="faqQ" type="text" placeholder="សំណួររបស់អតិថិជន (ឧ. មានចុះតម្លៃពេលយកច្រើនទេ?)" />
+          <textarea id="faqA" rows="2" placeholder="ចម្លើយផ្លូវការរបស់ហាងស្តេចពន្លឺ..."></textarea>
+          <button class="primary" id="addFaqBtn" type="button">រក្សាទុក FAQ</button>
+          <div id="faqList"></div>
+        </div>
+      </div>
+
+      <!-- Tab 2: JSON & Backup -->
+      <div class="tab-body" id="tab-json" style="display:none;">
+        <div class="row">
+          <button id="exportBtn" type="button">Export JSON</button>
+          <button id="importBtn" type="button">Import JSON</button>
+          <button id="resetBtn" type="button" class="ghost">Reset ដើម</button>
+          <input id="fileInput" type="file" accept=".json" style="display:none;" />
+        </div>
+        <textarea class="json-box" id="catalogInput"></textarea>
+        <button class="primary" id="saveJsonBtn" type="button">រក្សាទុក JSON</button>
+      </div>
+
+      <!-- Tab 3: API Key -->
+      <div class="tab-body" id="tab-api" style="display:none;">
+        <div class="card">
+          <h4>Gemini API Key</h4>
+          <input id="apiKeyInput" type="password" placeholder="ដាក់ Gemini API Key សម្រាប់ Live Mode" />
+          <p class="hint">រក្សាទុកតែក្នុង Browser បច្ចុប្បន្ន។ សម្រាប់ដាក់លើ Production គួរប្រើ Backend លើ Render ដើម្បីលាក់ Key។</p>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "sdach_ponleu_agent_v2";
+    const DEFAULT_DATA = {
+      shop: "ហាងស្តេចពន្លឺ",
+      delivery: "ដឹកជញ្ជូន ២៥ ខេត្ត-ក្រុង (១.៥$ - ៣$)",
+      rules: [
+        "ឆ្លើយតែព័ត៌មានដែលមានក្នុង products និង faqs ខាងក្រោមប៉ុណ្ណោះ។",
+        "ហាមប្រឌិតតម្លៃ ឬសន្យាបញ្ចុះតម្លៃដោយគ្មានក្នុងទិន្នន័យ។",
+        "បើគ្មានព័ត៌មាន សូមប្រាប់ថាគ្មានក្នុងបញ្ជី និងឱ្យរង់ចាំ Admin។"
+      ],
+      products: [
+        { id: "L01", name: "ខ្សែភ្លើងលម្អសួនច្បារ 10m", price_usd: 12, stock: "មានស្តុក", note: "IP65 ធន់ទឹក" },
+        { id: "L02", name: "អំពូល LED សូឡា 200W", price_usd: 25, stock: "មានស្តុក", note: "មាន Remote" },
+        { id: "L03", name: "ភ្លើង LED Strip 5m (RGB)", price_usd: 8.5, stock: "អស់ស្តុកបណ្តោះអាសន្ន", note: "ត្រូវការ Adapter 12V" }
+      ],
+      faqs: [
+        { q: "ធានាប៉ុន្មានខែ?", a: "ធានាជូន ៣ ខែលើអំពូល LED សូឡា (មិនរាប់បញ្ចូលការបែកបាក់ដោយប្រើខុស)។" },
+        { q: "បង់ប្រាក់តាមណាបាន?", a: "ទទួលការទូទាត់តាម ABA / KHQR និង COD សម្រាប់ការដឹកជញ្ជូន។" }
+      ]
+    };
+
+    let state = loadState();
+
+    const messagesEl = document.getElementById("messages");
+    const statusText = document.getElementById("statusText");
+    const catalogInput = document.getElementById("catalogInput");
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_DATA);
+        return { ...structuredClone(DEFAULT_DATA), ...JSON.parse(raw) };
+      } catch {
+        return structuredClone(DEFAULT_DATA);
+      }
+    }
+
+    function saveState(msg = "បានរក្សាទុកក្នុង Browser រួចរាល់។") {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      catalogInput.value = JSON.stringify(state, null, 2);
+      renderLists();
+      statusText.textContent = msg;
+      setTimeout(() => { statusText.textContent = ""; }, 2500);
+    }
+
+    function addMsg(text, role) {
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      div.textContent = text;
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+      return div;
+    }
+
+    function renderLists() {
+      const pList = document.getElementById("productList");
+      const fList = document.getElementById("faqList");
+
+      pList.innerHTML = state.products.map((p, i) => `
+        <div class="list-item">
+          <span><b>${p.name}</b> — $${p.price_usd} (${p.stock})${p.note ? " · " + p.note : ""}</span>
+          <button type="button" onclick="removeProduct(${i})">លុប</button>
+        </div>
+      `).join("") || `<p class="hint">មិនទាន់មានទំនិញ។</p>`;
+
+      fList.innerHTML = state.faqs.map((f, i) => `
+        <div class="list-item">
+          <span><b>Q:</b> ${f.q}<br><span class="hint">A: ${f.a}</span></span>
+          <button type="button" onclick="removeFaq(${i})">លុប</button>
+        </div>
+      `).join("") || `<p class="hint">មិនទាន់មាន FAQ។</p>`;
+    }
+
+    window.removeProduct = (i) => { state.products.splice(i, 1); saveState("បានលុបទំនិញ។"); };
+    window.removeFaq = (i) => { state.faqs.splice(i, 1); saveState("បានលុប FAQ។"); };
+
+    function buildSystemInstruction() {
+      return [
+        `អ្នកជាបុគ្គលិកឆ្លើយសារផ្លូវការរបស់ "${state.shop}"។`,
+        `ការដឹកជញ្ជូន៖ ${state.delivery}`,
+        `ច្បាប់ដាច់ខាត：\n${state.rules.map((r, i) => `${i + 1}. ${r}`).join("\n")}`,
+        `PRODUCTS:\n${JSON.stringify(state.products, null, 2)}`,
+        `FAQS:\n${JSON.stringify(state.faqs, null, 2)}`
+      ].join("\n\n");
+    }
+
+    function demoReply(q) {
+      const lower = q.toLowerCase();
+      if (lower.includes("ដឹក") || lower.includes("ខេត្ត")) return `${state.shop}: ${state.delivery}`;
+
+      const faqMatch = state.faqs.find(f =>
+        q.includes(f.q.slice(0, 6)) || f.q.split(" ").some(w => w.length > 2 && lower.includes(w.toLowerCase()))
+      );
+      if (faqMatch) return faqMatch.a;
+
+      const prodMatch = state.products.filter(p =>
+        lower.includes(p.name.toLowerCase()) ||
+        p.name.split(/\s+/).some(w => w.length > 2 && q.includes(w))
+      );
+      if (prodMatch.length) {
+        return prodMatch.map(p => `• ${p.name}: $${p.price_usd} (${p.stock})${p.note ? " — " + p.note : ""}`).join("\n");
+      }
+      return `សុំទោស ខ្ញុំមិនទាន់មានព័ត៌មាននេះក្នុងបញ្ជីរបស់ ${state.shop} ទេ។ សូមរង់ចាំ Admin ជួយបញ្ជាក់បន្ថែម។`;
+    }
+
+    async function liveReply(q) {
+      const key = document.getElementById("apiKeyInput").value.trim();
+      if (!key) return "សូមបញ្ចូល Gemini API Key នៅ Tab «API Key» ជាមុន ឬប្តូរទៅ Demo Mode។";
+
+      const model = document.getElementById("modelSelect").value;
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: buildSystemInstruction() }] },
+            contents: [{ role: "user", parts: [{ text: q }] }],
+            generationConfig: { temperature: 0.1 }
+          })
+        }
+      );
+      const data = await res.json();
+      if (!res.ok) return `កំហុស API: ${data?.error?.message || res.status}`;
+      return data?.candidates?.[0]?.content?.parts?.[0]?.text || "គ្មានចម្លើយត្រឡប់មកវិញទេ។";
+    }
+
+    // Tabs
+    document.querySelectorAll(".tabs button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tabs button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        ["teach", "json", "api"].forEach(t => {
+          document.getElementById("tab-" + t).style.display = t === btn.dataset.tab ? "flex" : "none";
+        });
+      });
+    });
+
+    // Add Product
+    document.getElementById("addProductBtn").addEventListener("click", () => {
+      const name = document.getElementById("pName").value.trim();
+      const price_usd = parseFloat(document.getElementById("pPrice").value);
+      const stock = document.getElementById("pStock").value;
+      const note = document.getElementById("pNote").value.trim();
+      if (!name || Number.isNaN(price_usd)) return alert("សូមបំពេញឈ្មោះ និងតម្លៃទំនិញឱ្យបានត្រឹមត្រូវ។");
+      state.products.push({ id: "L" + Date.now().toString().slice(-4), name, price_usd, stock, note });
+      document.getElementById("pName").value = "";
+      document.getElementById("pPrice").value = "";
+      document.getElementById("pNote").value = "";
+      saveState("បានបន្ថែមទំនិញថ្មី។");
+    });
+
+    // Add FAQ
+    document.getElementById("addFaqBtn").addEventListener("click", () => {
+      const q = document.getElementById("faqQ").value.trim();
+      const a = document.getElementById("faqA").value.trim();
+      if (!q || !a) return alert("សូមបំពេញទាំងសំណួរ និងចម្លើយ។");
+      state.faqs.push({ q, a });
+      document.getElementById("faqQ").value = "";
+      document.getElementById("faqA").value = "";
+      saveState("បានបង្រៀន FAQ ថ្មី។");
+    });
+
+    // JSON actions
+    document.getElementById("saveJsonBtn").addEventListener("click", () => {
+      try {
+        state = JSON.parse(catalogInput.value);
+        saveState("បានរក្សាទុក JSON ថ្មី។");
+      } catch {
+        alert("JSON មិនត្រឹមត្រូវទេ។");
+      }
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "sdach-ponleu-catalog.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("importBtn").addEventListener("click", () => document.getElementById("fileInput").click());
+    document.getElementById("fileInput").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        state = JSON.parse(await file.text());
+        saveState("បាន Import File JSON រួចរាល់។");
+      } catch {
+        alert("មិនអាចអាន File JSON នេះបានទេ។");
+      }
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      state = structuredClone(DEFAULT_DATA);
+      saveState("បានត្រឡប់ទៅទិន្នន័យដើម។");
+    });
+
+    // Chat
+    document.getElementById("chatForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = document.getElementById("promptInput");
+      const q = input.value.trim();
+      if (!q) return;
+      addMsg(q, "user");
+      input.value = "";
+      const loading = addMsg("កំពុងគិត...", "bot");
+      const mode = document.getElementById("modeSelect").value;
+      loading.textContent = mode === "live" ? await liveReply(q) : demoReply(q);
+    });
+
+    document.querySelectorAll(".quick-prompts button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.getElementById("promptInput").value = btn.dataset.q;
+        document.getElementById("chatForm").requestSubmit();
+      });
+    });
+
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      messagesEl.innerHTML = "";
+      addMsg("សួស្តី! ស្វាគមន៍មកកាន់ ហាងស្តេចពន្លឺ។", "bot");
+    });
+
+    catalogInput.value = JSON.stringify(state, null, 2);
+    renderLists();
+    addMsg("សួស្តី! ស្វាគមន៍មកកាន់ ហាងស្តេចពន្លឺ។ អ្នកអាចតេស្តក្នុង Demo Mode ឬបង្រៀន FAQ/ទំនិញនៅផ្ទាំងខាងស្តាំបានភ្លាមៗ។", "bot");
+  </script>
+</body>
+</html>
