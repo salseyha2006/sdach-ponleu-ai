@@ -372,24 +372,45 @@
       ].join("\n\n");
     }
 
-    function demoReply(q) {
-      const lower = q.toLowerCase();
-      if (lower.includes("ដឹក") || lower.includes("ខេត្ត")) return `${state.shop}: ${state.delivery}`;
+function demoReply(q) {
+  const lower = q.toLowerCase().trim();
 
-      const faqMatch = state.faqs.find(f =>
-        q.includes(f.q.slice(0, 6)) || f.q.split(" ").some(w => w.length > 2 && lower.includes(w.toLowerCase()))
-      );
-      if (faqMatch) return faqMatch.a;
+  if (lower.includes("ដឹក") || lower.includes("ខេត្ត")) {
+    return `${state.shop}: ${state.delivery}`;
+  }
 
-      const prodMatch = state.products.filter(p =>
-        lower.includes(p.name.toLowerCase()) ||
-        p.name.split(/\s+/).some(w => w.length > 2 && q.includes(w))
-      );
-      if (prodMatch.length) {
-        return prodMatch.map(p => `• ${p.name}: $${p.price_usd} (${p.stock})${p.note ? " — " + p.note : ""}`).join("\n");
-      }
-      return `សុំទោស ខ្ញុំមិនទាន់មានព័ត៌មាននេះក្នុងបញ្ជីរបស់ ${state.shop} ទេ។ សូមរង់ចាំ Admin ជួយបញ្ជាក់បន្ថែម។`;
-    }
+  const faqMatch = state.faqs.find(f =>
+    lower.includes(f.q.toLowerCase().trim()) ||
+    f.q.toLowerCase().includes(lower)
+  );
+  if (faqMatch) return faqMatch.a;
+
+  // ១. ស្វែងរកតាម id / ម៉ូដែលជាក់លាក់ (ដូចជា s-90, b-01, wh-2330)
+  const exactMatches = state.products.filter(p => {
+    const id = String(p.id || "").toLowerCase().trim();
+    return id && new RegExp(`(^|[^a-z0-9])${escapeRegExp(id)}([^a-z0-9]|$)`, "i").test(lower);
+  });
+
+  const matches = exactMatches.length
+    ? exactMatches
+    : state.products.filter(p => lower.includes(String(p.name || "").toLowerCase()));
+
+  if (matches.length) {
+    return matches.map(p => {
+      const priceText = p.price_usd == null ? "មិនទាន់កំណត់តម្លៃ" : `$${p.price_usd}`;
+      const battery = p.specs?.battery_count ? ` | ថ្ម: ${p.specs.battery_count} គ្រាប់` : "";
+      const cap = p.specs?.battery_capacity ? ` (${p.specs.battery_capacity})` : "";
+      const type = p.specs?.battery_type ? ` ${p.specs.battery_type}` : "";
+      return `• ${p.name}: ${priceText} (${p.stock})${battery}${type}${cap}`;
+    }).join("\n");
+  }
+
+  return `សុំទោស ខ្ញុំមិនទាន់មានព័ត៌មាននេះក្នុងបញ្ជីរបស់ ${state.shop} ទេ។ សូមរង់ចាំ Admin ជួយបញ្ជាក់បន្ថែម។`;
+}
+
+function escapeRegExp(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
     async function liveReply(q) {
       const key = document.getElementById("apiKeyInput").value.trim();
