@@ -95,6 +95,7 @@ const DEFAULTS = {
   ],
   faqs: [
     { q: "សួស្តី", a: "សួស្តីបង! តើបងចង់សួរអំពីពិលម៉ូដែលណាដែរ?" },
+    { q: "hi", a: "សួស្តីបង! តើបងចង់សួរអំពីពិលម៉ូដែលណាដែរ?" },
     { q: "ធានា", a: "ពិលក្នុងបញ្ជីធានា ២ ខែ។" },
     { q: "បង់ប្រាក់", a: "ទទួល ABA / KHQR និង COD។" }
   ],
@@ -227,26 +228,29 @@ function demoReply(q) {
   return "សុំទោសបង ខ្ញុំមិនទាន់មានព័ត៌មាននេះទេ។ សូមរង់ចាំ Admin ជួយបញ្ជាក់។";
 }
 
+async function gemini(body) {
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${$("model").value}:generateContent`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": $("apiKey").value.trim() },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error?.message || res.status);
+  return (data.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("").trim();
+}
+
 async function liveReply(q) {
-  const key = $("apiKey").value.trim();
-  if (!key) return "សូមដាក់ API Key ក្នុង «ការកំណត់»។";
+  if (!$("apiKey").value.trim()) return "សូមដាក់ API Key ក្នុង «ការកំណត់»។";
   const contents = [...chatHistory, { role: "user", parts: [{ text: q }] }];
   const rules = `អ្នកជាបុគ្គលិកឆ្លើយសាររបស់ ${state.shop}។ ឆ្លើយជាភាសាខ្មែរ ខ្លី និងគួរសម។ ប្រើតែទិន្នន័យខាងក្រោម។ ហាមប្រឌិតតម្លៃ ឬការបញ្ចុះតម្លៃ។ បើគ្មានព័ត៌មាន ឱ្យរង់ចាំ Admin។
 ${JSON.stringify({ delivery: state.delivery, products: state.products, faqs: state.faqs })}`;
   try {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${$("model").value}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({ system_instruction: { parts: [{ text: rules }] }, contents })
-    });
-    const data = await res.json();
-    if (!res.ok) return "កំហុស API: " + (data.error?.message || res.status);
-    const answer = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("");
+    const answer = await gemini({ system_instruction: { parts: [{ text: rules }] }, contents });
     if (!answer) return "គ្មានចម្លើយទេ។";
     chatHistory = [...contents, { role: "model", parts: [{ text: answer }] }].slice(-10);
     return answer;
-  } catch {
-    return "ភ្ជាប់មិនបាន សូមពិនិត្យអ៊ីនធឺណិត។";
+  } catch (err) {
+    return "មានបញ្ហា៖ " + err.message;
   }
 }
 
@@ -275,25 +279,61 @@ $("voice").onclick = () => {
   speak("បើកសំឡេងហើយ");
 };
 
-// Speech to text
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-if (!SR) {
-  $("mic").hidden = true;
-} else {
-  const rec = new SR();
-  rec.lang = "km-KH";
-  let listening = false;
-  rec.onstart = () => { listening = true; $("mic").textContent = "⏹️"; };
-  rec.onend = () => { listening = false; $("mic").textContent = "🎤"; };
-  rec.onresult = e => { $("q").value = e.results[0][0].transcript; };
-  rec.onerror = e => {
-    if (e.error !== "aborted") alert("ស្តាប់មិនបានទេ៖ " + e.error);
-  };
-  $("mic").onclick = () => {
-    synth?.cancel(); // keep the mic from hearing the app
-    try { listening ? rec.stop() : rec.start(); } catch {}
-  };
+// Speech to text: record audio, then let Gemini transcribe it
+let recorder = null, busy = false;
+
+const toBase64 = blob => new Promise((resolve, reject) => {
+  const r = new FileReader();
+  r.onload = () => resolve(r.result.split(",")[1]);
+  r.onerror = reject;
+  r.readAsDataURL(blob);
+});
+
+async function finishRecording(chunks, type) {
+  busy = true;
+  $("mic").textContent = "⏳";
+  try {
+    const blob = new Blob(chunks, { type });
+    const text = await gemini({ contents: [{ parts: [
+      { text: "Transcribe this Khmer speech. Return only the transcript. If there is no speech, return nothing." },
+      { inline_data: { mime_type: blob.type.split(";")[0], data: await toBase64(blob) } }
+    ] }] });
+    if (text) $("q").value = text; else alert("ស្តាប់មិនឮទេ សូមសាកម្តងទៀត។");
+  } catch (err) {
+    alert("បម្លែងសំឡេងមិនបាន៖ " + err.message);
+  }
+  $("mic").textContent = "🎤";
+  busy = false;
 }
+
+$("mic").onclick = async () => {
+  if (recorder?.state === "recording") return recorder.stop();
+  if (busy) return;
+  if (!$("apiKey").value.trim()) return alert("សូមដាក់ API Key ក្នុង «ការកំណត់» សិន។");
+  if (!navigator.mediaDevices || !window.MediaRecorder) return alert("Browser នេះថតសំឡេងមិនបានទេ។");
+  busy = true;
+  let stream;
+  try {
+    synth?.cancel();
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const chunks = [];
+    recorder = new MediaRecorder(stream);
+    recorder.ondataavailable = e => chunks.push(e.data);
+    const current = recorder;
+    const timer = setTimeout(() => current.state === "recording" && current.stop(), 30000);
+    recorder.onstop = () => {
+      clearTimeout(timer);
+      stream.getTracks().forEach(t => t.stop());
+      finishRecording(chunks, current.mimeType || chunks[0]?.type);
+    };
+    recorder.start();
+    $("mic").textContent = "⏹️";
+  } catch {
+    stream?.getTracks().forEach(t => t.stop());
+    alert("ថតមិនបាន សូមអនុញ្ញាត Microphone។");
+  }
+  busy = false;
+};
 
 function bubble(text, me) {
   const div = document.createElement("div");
